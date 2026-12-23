@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hábitos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0e0f13">
+<title>Hábitos</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="splash"><img src="icon-192.png" alt="" width="96" height="96"></div>
+<main id="view"></main>
+<button id="fab" data-a="new" aria-label="Agregar hábito">+</button>
+<nav>
+  <button data-a="tab" data-v="home">✅<span>Hoy</span></button>
+  <button data-a="tab" data-v="stats">📊<span>Estadísticas</span></button>
+  <button data-a="tab" data-v="set">⚙️<span>Ajustes</span></button>
+</nav>
+<div id="sheet" hidden><div id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

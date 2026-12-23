@@ -181,6 +181,13 @@ function detail(keep) {
   if (keep) $('#panel').scrollTop = scroll;
   const g = $('#panel .scroll'); g.scrollLeft = g.scrollWidth;
 }
+/* Buscador en español: "emoji palabra palabra" separados por | (sin distinguir acentos) */
+const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const WORDS = '⏰ despertar despertador alarma reloj madrugar hora|🌅 amanecer mañana|🌙 luna noche dormir|😴 dormir sueño descansar siesta|🛏 cama tender recamara cuarto|💧 agua beber tomar hidratar|🥤 bebida vaso refresco|☕ cafe te taza|🍵 te infusion|🥛 leche vaso|🍺 cerveza alcohol|🍷 vino alcohol|🚭 fumar cigarro dejar|🍎 manzana fruta desayuno comida sano|🍌 platano banana fruta|🥗 ensalada dieta verduras comida|🥦 brocoli verdura|🥕 zanahoria verdura|🍳 cocinar huevo desayuno|🍽 comer cena comida plato|🍞 pan|🍔 hamburguesa chatarra|🍕 pizza|🍬 dulce azucar|🍫 chocolate|🏃 correr trotar ejercicio cardio|🚶 caminar pasos paseo|🚲 bici bicicleta|🏋 pesas gimnasio gym entrenar|💪 fuerza musculo gym ejercicio|🧘 meditar yoga respirar calma|🏊 nadar natacion alberca|⚽ futbol balon deporte|🏀 basquet baloncesto|🎾 tenis|🏐 voleibol|⚾ beisbol|🥊 boxeo box|🥋 karate artes marciales|⛰ montaña senderismo|💃 bailar baile|🛹 patineta skate|📚 libros estudiar leer|📖 leer lectura libro|📒 cuaderno notas pendientes|📝 apuntar tarea escribir|✍ escribir diario|✅ hecho tareas pendientes revisar|📅 calendario agenda planear|🎓 escuela universidad estudiar|🧠 cerebro mente aprender|🗣 idioma hablar ingles|💻 computadora trabajo programar|📱 celular telefono pantalla redes|📵 sin celular desconectar|📞 llamar llamada|📧 correo email|💼 trabajo oficina|🎯 meta objetivo enfoque|💡 idea|🧹 limpiar barrer limpieza aseo|🧺 ropa lavar lavanderia|🧽 trastes esponja lavar|🗑 basura sacar|🛒 compras super mandado|🌱 planta regar crecer|🪴 maceta plantas regar|🚿 bañar ducha regadera|🛁 baño tina|🪥 dientes cepillar|🦷 diente dentista|🧴 crema piel bloqueador skincare|💇 cabello pelo corte|🪒 afeitar rasurar|💊 pastilla medicina vitaminas|💉 inyeccion vacuna|🩺 doctor medico salud|❤ corazon amor salud|⚖ peso bascula|🐶 perro pasear mascota|🐱 gato mascota|🐟 pez alimentar|👨‍👩‍👧 familia|👫 amigos pareja|🤝 ayudar saludar|🙏 rezar orar gracias gratitud|⛪ iglesia misa|💰 dinero ahorrar ahorro|💳 tarjeta gastos pagar|📈 inversion progreso|🧾 recibo cuentas|🎸 guitarra musica tocar|🎹 piano teclado|🎤 cantar|🎧 musica escuchar podcast|🎨 pintar dibujar arte|📷 foto camara|🎮 videojuegos jugar|🎬 pelicula cine|📺 television tele series|🧩 rompecabezas puzzle|♟ ajedrez|🧶 tejer|🚗 carro auto manejar|🚌 autobus camion|✈ avion viajar viaje|🏠 casa hogar|😀 feliz sonrisa alegre|😌 tranquilo relajado|😢 triste llorar|😡 enojo molesto|🤒 enfermo|🔥 fuego racha|⭐ estrella favorito|✨ brillo limpio|🎉 fiesta celebrar|🏆 trofeo ganar logro|🎁 regalo|☀ sol dia|🌧 lluvia|🌳 arbol naturaleza'.split('|').map(x => { const [e, ...w] = x.split(' '); return [e, w.map(plain)]; });
+const search = q => {
+  const parts = plain(q).split(/\s+/).filter(Boolean);
+  return WORDS.filter(([, w]) => parts.every(p => w.some(k => k.startsWith(p)))).map(([e]) => e);
+};
 /* Todos los emojis de un solo carácter, por categorías */
 function picker() {
   const range = (a, z) => Array.from({ length: z - a + 1 }, (_, i) => String.fromCodePoint(a + i)).filter(c => /\p{Emoji_Presentation}/u.test(c));
@@ -188,8 +195,8 @@ function picker() {
     ['Actividades', range(0x1F380, 0x1F3FA)], ['Comida y naturaleza', range(0x1F300, 0x1F37F)], ['Animales', range(0x1F400, 0x1F43F)],
     ['Personas y ropa', range(0x1F440, 0x1F4A9)], ['Objetos', range(0x1F4AA, 0x1F5FF)], ['Caras', range(0x1F600, 0x1F64F)],
     ['Transporte', range(0x1F680, 0x1F6FF)], ['Más', range(0x1F90C, 0x1FAF8)], ['Símbolos', [...range(0x2300, 0x23FF), ...range(0x2600, 0x27BF), ...range(0x2B00, 0x2B55)]]];
-  return `<div class="top"><button type="button" class="round" data-a="picker" aria-label="Volver">‹</button><h2 class="grow">Emoji</h2><span class="round ghost"></span></div>` +
-    groups.map(([n, l]) => `<h3>${n}</h3><div class="emojis">${l.map(e => `<button type="button" data-a="emoji">${e}</button>`).join('')}</div>`).join('');
+  return `<div class="top"><button type="button" class="round" data-a="picker" aria-label="Volver">‹</button><h2 class="grow">Emoji</h2><span class="round ghost"></span></div><input id="buscar" type="search" placeholder="Buscar: agua, correr, leer…" aria-label="Buscar emoji" autocomplete="off" enterkeyhint="search"><div id="found" class="emojis" hidden></div><div id="groups">` +
+    groups.map(([n, l]) => `<h3>${n}</h3><div class="emojis">${l.map(e => `<button type="button" data-a="emoji">${e}</button>`).join('')}</div>`).join('') + '</div>';
 }
 function form(h) {
   const x = h || { name: '', desc: '', emoji: '⭐', color: '#60a5fa', type: 'd', days: [1,2,3,4,5], every: 2, start: key(today()) };
@@ -236,7 +243,7 @@ const actions = {
   },
   picker: () => {
     const p = $('#picker');
-    if (!p.innerHTML) p.innerHTML = picker();
+    if (p.hidden) p.innerHTML = picker(); // abre siempre con la búsqueda vacía
     p.hidden = !p.hidden; $('#fields').hidden = !p.hidden; $('#panel').scrollTop = 0;
   },
   now: () => { month = today(); detail(true); },
@@ -311,6 +318,13 @@ document.addEventListener('change', async e => {
     el.value = '';
   }
 });
+document.addEventListener('input', e => {
+  if (e.target.id !== 'buscar') return;
+  const q = e.target.value.trim(), found = $('#found');
+  found.hidden = !q; $('#groups').hidden = !!q;
+  found.innerHTML = search(q).map(x => `<button type="button" data-a="emoji">${x}</button>`).join('') || '<small style="grid-column:1/-1">Sin resultados. Prueba otra palabra.</small>';
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'buscar' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = new FormData(e.target), v = Object.fromEntries(f);

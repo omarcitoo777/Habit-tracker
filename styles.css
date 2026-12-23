@@ -97,3 +97,4 @@ button.preview{display:grid;padding:0}.hint{text-align:center;color:var(--accent
 @keyframes letter{from{opacity:0;transform:translateY(32px) scale(.5) rotate(-8deg)}}
 .hello p{font-size:20px;color:var(--mute);animation:in .6s .8s both}
 nav button{min-width:0}nav span{white-space:nowrap}
+#buscar{width:100%;border-radius:20px;border:1px solid #8883;background:var(--card);padding:14px 18px}

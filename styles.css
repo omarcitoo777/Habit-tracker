@@ -64,9 +64,9 @@ article.card,.tint{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 
 #panel.full{background:var(--bg);height:calc(100% - env(safe-area-inset-top) - 8px);border-radius:32px 32px 0 0}
 .preview{width:112px;height:112px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:54px;background:color-mix(in srgb,var(--c) 20%,var(--card))}
 .icons{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px}.icons button{padding:6px 0;background:none;font-size:22px}
-#form>label,h3{text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:var(--mute);margin-top:18px}
-#form>label>input{border:1px solid #8883;border-radius:20px;background:var(--card);min-height:54px;padding-inline:18px;text-transform:none;letter-spacing:0;font-size:17px}
-#form>label>input[type=color]{padding:8px}
+#fields>label,h3{text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:var(--mute);margin-top:18px}
+#fields>label>input{border:1px solid #8883;border-radius:20px;background:var(--card);min-height:54px;padding-inline:18px;text-transform:none;letter-spacing:0;font-size:17px}
+#fields>label>input[type=color]{padding:8px}
 .pal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:10px}.pal label,.seg label{margin:0;position:relative}
 .pal input,.seg input{position:absolute;opacity:0;width:1px;min-height:0}
 .pal i{display:block;aspect-ratio:1;border-radius:35%;background:var(--c)}.pal :checked+i{outline:3px solid var(--c);outline-offset:3px}
@@ -80,3 +80,20 @@ nav .add{flex:none;width:52px;height:52px;margin:0 4px;border-radius:50%;backgro
 nav span{font-size:10px}
 .hello{text-align:center;width:min(300px,85%);animation:in .5s ease}.hello p{margin:8px 0 18px}
 .hello input,.hello button{display:block;width:100%;margin-top:10px;border-radius:30px;text-align:center;padding:15px}
+/* Franja superior del mismo color que la app */
+html,body{background-color:var(--bg)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),6px);background:var(--bg);z-index:1}
+.drag{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .15s}
+.drag.lift{transform:scale(1.04);box-shadow:0 12px 30px #0007;position:relative;z-index:1;opacity:.92}
+.line{width:100%;margin-top:12px}.line .bar{flex:1;margin:0}
+button.preview{display:grid;padding:0}.hint{text-align:center;color:var(--accent);margin-top:8px;cursor:pointer}
+.emojis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:10px}
+.emojis button{aspect-ratio:1;padding:0;font-size:25px;border-radius:32%;background:var(--card);border:1px solid #8883}
+.hello{width:min(360px,88%);font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+.hello h1{font-size:clamp(44px,14vw,64px);font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.word{display:inline-block;white-space:nowrap}
+.word i{display:inline-block;font-style:normal;color:var(--accent);animation:letter .7s cubic-bezier(.2,1.6,.4,1) both}
+.word:first-child i{color:var(--text)}
+@keyframes letter{from{opacity:0;transform:translateY(32px) scale(.5) rotate(-8deg)}}
+.hello p{font-size:20px;color:var(--mute);animation:in .6s .8s both}
+nav button{min-width:0}nav span{white-space:nowrap}

@@ -99,7 +99,7 @@ function grid(h, labels) {
 }
 function card(h) {
   const on = h.done[key(today())];
-  return `<article class="card" style="--c:${h.color}"><div class="row">
+  return `<article class="card drag" data-id="${h.id}" style="--c:${h.color}"><div class="row">
   <button class="open grow" data-a="detail" data-id="${h.id}"><span class="ico">${esc(h.emoji)}</span>
   <span class="grow txt"><b>${esc(h.name)}</b><small>${esc(h.desc) || '🔥 Racha: ' + streak(h).cur}</small></span></button>
   <button class="check ${on ? 'on' : ''}" data-a="toggle" data-id="${h.id}" aria-label="Completar ${esc(h.name)}" aria-pressed="${!!on}" ${h.start > key(today()) ? 'disabled' : ''}>✓</button>
@@ -109,30 +109,28 @@ function card(h) {
 /* ===== Pantallas ===== */
 const views = {
   home() {
-    const t = today(), s = data.settings, week = s.view === 'week';
-    const list = s.all ? active() : active().filter(h => due(h, t));
-    const days = [4,3,2,1,0].map(n => add(t, -n));
-    const table = `<div class="card table"><div class="wk"><small>${active().length} hábitos</small>${days.map(d => `<small>${DAYS[d.getDay()].slice(0, 2)}<br>${d.getDate()}</small>`).join('')}</div>
-    ${active().map(h => `<div class="wk" style="--c:${h.color}"><button class="open" data-a="detail" data-id="${h.id}"><span class="ico">${esc(h.emoji)}</span><span class="cut">${esc(h.name)}</span></button>${days.map(d => `<button class="sq ${h.done[key(d)] ? 'on' : ''}" data-a="toggle" data-id="${h.id}" data-d="${key(d)}" aria-label="${esc(h.name)} ${key(d)}" ${key(d) < h.start ? 'disabled' : ''}></button>`).join('')}</div>`).join('')}</div>`;
-    return !active().length ? '<p class="card mute">Aún no tienes hábitos. Toca + en la barra para crear el primero.</p>' : week ? table : list.map(card).join('') || '<p class="card mute">Hoy no toca ningún hábito.</p>';
+    const list = data.settings.all ? active() : active().filter(h => due(h, today()));
+    return list.map(card).join('') || `<p class="card mute">${active().length ? 'Hoy no toca ningún hábito.' : 'Aún no tienes hábitos. Toca + para crear el primero.'}</p>`;
+  },
+  week() {
+    const t = today(), days = [4,3,2,1,0].map(n => add(t, -n));
+    if (!active().length) return '<h1>Últimos 5 días</h1><p class="card mute">Aún no tienes hábitos.</p>';
+    return `<h1>Últimos 5 días</h1><div class="card table"><div class="wk"><small>${active().length} hábitos</small>${days.map(d => `<small>${DAYS[d.getDay()].slice(0, 2)}<br>${d.getDate()}</small>`).join('')}</div>
+    ${active().map(h => `<div class="wk drag" data-id="${h.id}" style="--c:${h.color}"><button class="open" data-a="detail" data-id="${h.id}"><span class="ico">${esc(h.emoji)}</span><span class="cut">${esc(h.name)}</span></button>${days.map(d => `<button class="sq ${h.done[key(d)] ? 'on' : ''}" data-a="toggle" data-id="${h.id}" data-d="${key(d)}" aria-label="${esc(h.name)} ${key(d)}" ${key(d) < h.start ? 'disabled' : ''}></button>`).join('')}</div>`).join('')}</div>`;
   },
   stats() {
-    const t = today(), list = active(), m = new Date(t.getFullYear(), t.getMonth(), 1, 12);
-    const weeks = [...Array(8)].map((_, i) => { const a = add(weekStart(t), (i - 7) * 7), z = add(a, 6); return { a, p: rate(list, a, z > t ? t : z) }; });
+    const t = today(), list = active(), dueList = list.filter(h => due(h, t));
     return `<h1>Estadísticas</h1><div class="tiles">
-    ${tile(list.length, 'Hábitos activos')}${tile(list.filter(h => h.done[key(t)]).length, 'Completados hoy')}
-    ${tile(rate(list, weekStart(t)) + ' %', 'Esta semana')}${tile(rate(list, m) + ' %', 'Este mes')}
-    ${tile(Math.max(0, ...data.habits.map(h => streak(h).best)), 'Racha más larga')}</div>
-    <h2>Actividad del último año</h2><div class="card">${grid()}</div>
-    <h2>Últimas 8 semanas</h2><div class="card chart">${weeks.map(w => `<div>${w.p}%<b style="height:${w.p * .75}%"></b>${w.a.getDate()}/${w.a.getMonth() + 1}</div>`).join('')}</div>
-    <h2>Por hábito (30 días)</h2>${list.map(h => { const p = rate([h], add(t, -29)); return `<button class="card open" style="display:block;width:100%;--c:${h.color}" data-a="detail" data-id="${h.id}">${esc(h.emoji)} ${esc(h.name)}: <b>${p} %</b><div class="bar"><b style="width:${p}%;background:var(--c)"></b></div></button>`; }).join('') || '<p class="mute">Crea un hábito para ver su progreso.</p>'}`;
+    ${tile(dueList.filter(h => h.done[key(t)]).length + '/' + dueList.length, 'Hoy')}${tile(rate(list, weekStart(t)) + ' %', 'Semana')}
+    ${tile(rate(list, new Date(t.getFullYear(), t.getMonth(), 1, 12)) + ' %', 'Mes')}${tile(Math.max(0, ...data.habits.map(h => streak(h).best)), 'Mejor racha')}</div>
+    <div class="card">${grid()}</div>
+    ${list.length ? `<div class="card"><small>${list.length} hábitos, últimos 30 días</small>${list.map(h => { const p = rate([h], add(t, -29)); return `<button class="open line" style="--c:${h.color}" data-a="detail" data-id="${h.id}"><span>${esc(h.emoji)}</span><span class="bar"><b style="width:${p}%;background:var(--c)"></b></span><small>${p} %</small></button>`; }).join('')}</div>` : ''}`;
   },
   set() {
     const s = data.settings, arch = data.habits.filter(h => h.archived);
     const sel = (k, opts) => `<select data-set="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(s[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     return `<h1>Ajustes</h1><div class="card">
     <label>Tu nombre<input data-set="name" value="${esc(s.name)}" maxlength="30"></label>
-    <label>Vista de inicio${sel('view', [['cards','Tarjetas'],['week','Últimos 5 días']])}</label>
     <label>Tema${sel('theme', [['auto','Automático'],['light','Claro'],['dark','Oscuro']])}</label>
     <label>Primer día de la semana${sel('weekStart', [[1,'Lunes'],[0,'Domingo'],[6,'Sábado']])}</label>
     <label>Cuadrículas en la pantalla Hoy${sel('grid', [[true,'Mostrar'],[false,'Ocultar']])}</label>
@@ -179,18 +177,26 @@ function detail(keep) {
   <div class="card"><div class="month" data-id="${h.id}">${cells}</div>
   <div class="row" style="margin-top:12px"><b class="pill grow">${month.toLocaleDateString('es', { month: 'short', year: 'numeric' })}</b><button class="pill" data-a="now">Hoy</button><button class="round" data-a="month" data-v="-1" aria-label="Mes anterior">‹</button><button class="round" data-a="month" data-v="1" aria-label="Mes siguiente">›</button></div></div>
   <div class="tiles">${tile(st.best, 'Mejor racha')}${tile(rate([h], add(t, -29)) + ' %', '30 días')}${tile(rate([h], add(t, -364)) + ' %', '365 días')}${tile(Object.keys(h.done).length, 'Completados')}</div>
-  <div class="wrap"><button data-a="move" data-v="-1">↑ Subir</button><button data-a="move" data-v="1">↓ Bajar</button><button data-a="archive">${h.archived ? 'Reactivar' : 'Archivar'}</button><button class="danger" data-a="delete">Eliminar</button></div></div>`, 'full');
+  <div class="wrap"><button data-a="archive">${h.archived ? 'Reactivar' : 'Archivar'}</button><button class="danger" data-a="delete">Eliminar</button></div></div>`, 'full');
   if (keep) $('#panel').scrollTop = scroll;
   const g = $('#panel .scroll'); g.scrollLeft = g.scrollWidth;
+}
+/* Todos los emojis de un solo carácter, por categorías */
+function picker() {
+  const range = (a, z) => Array.from({ length: z - a + 1 }, (_, i) => String.fromCodePoint(a + i)).filter(c => /\p{Emoji_Presentation}/u.test(c));
+  const groups = [['Populares', '⏰ 💧 🏃 📚 📒 🍎 🧺 🧘 💪 🥗 😴 ✍️ 🎸 💊 🚲 🪥 ☕ 💻 🐶 🌱 💰 🧹 🚿 ❤️'.split(' ')],
+    ['Actividades', range(0x1F380, 0x1F3FA)], ['Comida y naturaleza', range(0x1F300, 0x1F37F)], ['Animales', range(0x1F400, 0x1F43F)],
+    ['Personas y ropa', range(0x1F440, 0x1F4A9)], ['Objetos', range(0x1F4AA, 0x1F5FF)], ['Caras', range(0x1F600, 0x1F64F)],
+    ['Transporte', range(0x1F680, 0x1F6FF)], ['Más', range(0x1F90C, 0x1FAF8)], ['Símbolos', [...range(0x2300, 0x23FF), ...range(0x2600, 0x27BF), ...range(0x2B00, 0x2B55)]]];
+  return `<div class="top"><button type="button" class="round" data-a="picker" aria-label="Volver">‹</button><h2 class="grow">Emoji</h2><span class="round ghost"></span></div>` +
+    groups.map(([n, l]) => `<h3>${n}</h3><div class="emojis">${l.map(e => `<button type="button" data-a="emoji">${e}</button>`).join('')}</div>`).join('');
 }
 function form(h) {
   const x = h || { name: '', desc: '', emoji: '⭐', color: '#60a5fa', type: 'd', days: [1,2,3,4,5], every: 2, start: key(today()) };
   const pal = COLORS.includes(x.color) ? COLORS : [x.color, ...COLORS.slice(0, -1)];
-  const icons = ['⏰','💧','🏃','📚','📒','🍎','🧺','🧘','💪','🥗','😴','✍️','🎸','💊','🚲','🪥','☕','💻','🐶','🌱','💰'];
-  show(`<form id="form" style="--c:${x.color}"><div class="top"><button type="button" class="round" data-a="close" aria-label="Cerrar">✕</button><h2 class="grow">${h ? 'Editar' : 'Nuevo'} hábito</h2><span class="round ghost"></span></div>
-  <div class="preview">${esc(x.emoji)}</div>
-  <div class="icons">${icons.map(e => `<button type="button" data-a="emoji">${e}</button>`).join('')}</div>
-  <label>Otro emoji<input name="emoji" maxlength="8" value="${esc(x.emoji)}"></label>
+  show(`<form id="form" style="--c:${x.color}"><div id="fields"><div class="top"><button type="button" class="round" data-a="close" aria-label="Cerrar">✕</button><h2 class="grow">${h ? 'Editar' : 'Nuevo'} hábito</h2><span class="round ghost"></span></div>
+  <button type="button" class="preview" data-a="picker" aria-label="Elegir emoji">${esc(x.emoji)}</button><p class="hint" data-a="picker">Cambiar emoji</p>
+  <input type="hidden" name="emoji" value="${esc(x.emoji)}">
   <label>Nombre<input name="name" required maxlength="60" value="${esc(x.name)}"></label>
   <label>Descripción<input name="desc" maxlength="140" value="${esc(x.desc)}"></label>
   <h3>Color</h3><div class="pal">${pal.map(c => `<label style="--c:${c}"><input type="radio" name="color" value="${c}" ${c === x.color ? 'checked' : ''}><i></i></label>`).join('')}</div>
@@ -199,7 +205,7 @@ function form(h) {
   <div class="wrap days" data-for="w">${DAYS.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${x.days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>
   <label data-for="n">Cada cuántos días<input type="number" name="every" min="1" max="365" inputmode="numeric" value="${x.every}"></label>
   <label>Fecha de inicio<input type="date" name="start" required value="${x.start}"></label>
-  <button class="primary save">Guardar</button></form>`, 'full');
+  <button class="primary save">Guardar</button></div><div id="picker" hidden></div></form>`, 'full');
   freq();
 }
 const freq = () => document.querySelectorAll('[data-for]').forEach(e => e.hidden = e.dataset.for !== $('[name=type]:checked').value);
@@ -220,22 +226,19 @@ const actions = {
     navigator.vibrate?.(10); refresh();
   },
   month: b => { month = new Date(month.getFullYear(), month.getMonth() + +b.dataset.v, 1, 12); detail(true); },
-  move: b => { /* intercambia con el vecino del mismo grupo */
-    const h = find(open), group = data.habits.filter(x => x.archived === h.archived);
-    const other = group[group.indexOf(h) + +b.dataset.v]; if (!other) return;
-    const i = data.habits.indexOf(h), j = data.habits.indexOf(other);
-    [data.habits[i], data.habits[j]] = [data.habits[j], data.habits[i]];
-    refresh(); toast('Orden actualizado');
-  },
   archive: () => { const h = find(open); h.archived = !h.archived; close(); refresh(); toast(h.archived ? 'Archivado. Lo encuentras en Ajustes' : 'Reactivado'); },
   delete: () => { if (!confirm('¿Eliminar este hábito y su historial?')) return; snapshot(); data.habits = data.habits.filter(h => h.id !== open); close(); refresh(); },
-  emoji: b => { $('[name=emoji]').value = $('.preview').textContent = b.textContent; },
+  emoji: b => { $('[name=emoji]').value = $('.preview').textContent = b.textContent; actions.picker(); },
   hello: () => {
     const name = $('#who').value.trim();
     if (!name) return $('#who').focus();
     data.settings.name = name; save(); $('#who').blur(); welcome();
   },
-  view: () => { data.settings.view = data.settings.view === 'week' ? 'cards' : 'week'; refresh(); },
+  picker: () => {
+    const p = $('#picker');
+    if (!p.innerHTML) p.innerHTML = picker();
+    p.hidden = !p.hidden; $('#fields').hidden = !p.hidden; $('#panel').scrollTop = 0;
+  },
   now: () => { month = today(); detail(true); },
     accent: b => { data.settings.accent = b.dataset.v; refresh(); },
   export: async () => {
@@ -253,7 +256,39 @@ const actions = {
   wipe: () => { if (!confirm('¿Borrar todos los hábitos y ajustes?')) return; snapshot(); data = defaults(); refresh(); }
 };
 
+let drag, hold, from, dropped = 0;
+function grab(target, p) {
+  const el = target.closest('.drag');
+  if (!el || target.closest('.check,.sq')) return;
+  from = p; clearTimeout(hold);
+  hold = setTimeout(() => { drag = el; el.classList.add('lift'); navigator.vibrate?.(15); }, 400);
+}
+function slide(p, e) {
+  if (!drag) { if (from && Math.hypot(p.clientX - from.clientX, p.clientY - from.clientY) > 8) clearTimeout(hold); return; }
+  e.preventDefault();
+  const middle = n => n.getBoundingClientRect().top + n.offsetHeight / 2;
+  let n;
+  while ((n = drag.previousElementSibling)?.matches('.drag') && p.clientY < middle(n)) drag.after(n);
+  while ((n = drag.nextElementSibling)?.matches('.drag') && p.clientY > middle(n)) drag.before(n);
+  if (p.clientY < 100) scrollBy(0, -12); else if (p.clientY > innerHeight - 130) scrollBy(0, 12);
+}
+function drop() {
+  clearTimeout(hold);
+  if (!drag) return;
+  const order = [...document.querySelectorAll('#view .drag')].map(el => find(el.dataset.id)), shown = new Set(order);
+  let i = 0;
+  data.habits = data.habits.map(h => shown.has(h) ? order[i++] : h);
+  drag = null; dropped = Date.now(); save(); render();
+}
+document.addEventListener('touchstart', e => grab(e.target, e.touches[0]), { passive: true });
+document.addEventListener('touchmove', e => slide(e.touches[0], e), { passive: false });
+document.addEventListener('touchend', drop);
+document.addEventListener('touchcancel', drop);
+document.addEventListener('mousedown', e => grab(e.target, e));
+document.addEventListener('mousemove', e => slide(e, e));
+document.addEventListener('mouseup', drop);
 document.addEventListener('click', e => {
+  if (Date.now() - dropped < 400) return;
   if (e.target.id === 'sheet') return close();
   const b = e.target.closest('[data-a]');
   if (b) actions[b.dataset.a](b);
@@ -303,13 +338,18 @@ document.addEventListener('touchend', e => {
 render(true);
 const splash = $('#splash');
 const bye = ms => setTimeout(() => splash.classList.add('off'), ms);
+/* Cada letra entra con un pequeño retraso */
+function letters(text) {
+  let n = 0;
+  return text.split(' ').map(w => `<span class="word">${[...w].map(c => `<i style="animation-delay:${n++ * 60}ms">${c === '<' ? '&lt;' : c === '&' ? '&amp;' : c}</i>`).join('')}</span>`).join(' ');
+}
 function welcome() {
-  splash.innerHTML = `<div class="hello"><h1>Hola, ${esc(data.settings.name)} 👋</h1><p class="mute">Un día a la vez.</p></div>`;
-  bye(1600);
+  splash.innerHTML = `<div class="hello"><h1 aria-label="Hola, ${esc(data.settings.name)}">${letters('Hola, ' + data.settings.name)}</h1><p>Un día a la vez ✨</p></div>`;
+  bye(2600);
 }
 if (data.settings.name) welcome();
 else {
-  splash.innerHTML = `<div class="hello"><h1>Bienvenido 👋</h1><p class="mute">¿Cómo te llamas?</p><input id="who" maxlength="30" aria-label="Tu nombre" autocomplete="given-name"><button class="primary" data-a="hello">Empezar</button></div>`;
+  splash.innerHTML = `<div class="hello"><h1>${letters('Bienvenido')}</h1><p class="mute">¿Cómo te llamas?</p><input id="who" maxlength="30" aria-label="Tu nombre" autocomplete="given-name"><button class="primary" data-a="hello">Empezar</button></div>`;
   $('#who').addEventListener('keydown', e => { if (e.key === 'Enter') actions.hello(); });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); }); // cambio de día

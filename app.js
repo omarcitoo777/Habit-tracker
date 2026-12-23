@@ -1,9 +1,9 @@
 'use strict';
 /* ===== Datos y almacenamiento ===== */
 const KEY = 'habitos-v1', BACKUP = 'habitos-backup';
-const COLORS = ['#7c5cff','#3b82f6','#06b6d4','#10b981','#84cc16','#f59e0b','#f97316','#ef4444','#ec4899'];
+const COLORS = ['#f87171','#fb923c','#fbbf24','#facc15','#a3e635','#4ade80','#34d399','#2dd4bf','#22d3ee','#38bdf8','#60a5fa','#818cf8','#a78bfa','#c084fc','#e879f9','#f472b6','#fb7185','#94a3b8','#9ca3af','#a3a3a3','#a8a29e'];
 const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-const defaults = () => ({ habits: [], settings: { name: '', theme: 'auto', accent: COLORS[0], weekStart: 1, grid: true, all: false, size: 10 } });
+const defaults = () => ({ habits: [], settings: { name: '', theme: 'auto', accent: '#8b8cf8', weekStart: 1, grid: true, all: false, size: 10 } });
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -76,7 +76,7 @@ const active = () => data.habits.filter(h => !h.archived);
 const find = id => data.habits.find(h => h.id === id);
 const tile = (v, l) => `<div class="card"><strong>${v}</strong><small>${l}</small></div>`;
 /* Cuadrícula de los últimos 365 días. Sin hábito: actividad global */
-function grid(h) {
+function grid(h, labels) {
   const t = today(), first = add(t, -364), list = active();
   let out = '';
   for (let d = weekStart(first); d <= add(weekStart(t), 6); d = add(d, 1)) {
@@ -89,13 +89,19 @@ function grid(h) {
     }
     out += `<i class="${cls}" ${style} title="${k}"></i>`;
   }
-  return `<div class="scroll"><div class="grid" style="--s:${data.settings.size}px;--c:${h ? h.color : data.settings.accent}">${out}</div></div>`;
+  let months = '', prev = -1;
+  if (labels) for (let d = weekStart(first); d <= t; d = add(d, 7)) {
+    const m = d.getMonth();
+    months += `<small>${m === prev ? '' : d.toLocaleDateString('es', { month: 'short' })}</small>`; prev = m;
+  }
+  if (labels) months = `<div class="months" style="--s:${data.settings.size}px">${months}</div>`;
+  return `<div class="scroll">${months}<div class="grid" style="--s:${data.settings.size}px;--c:${h ? h.color : data.settings.accent}">${out}</div></div>`;
 }
 function card(h) {
   const on = h.done[key(today())];
   return `<article class="card" style="--c:${h.color}"><div class="row">
   <button class="open grow" data-a="detail" data-id="${h.id}"><span class="ico">${esc(h.emoji)}</span>
-  <span class="grow"><b>${esc(h.name)}</b><br><small>${esc(h.desc) || '🔥 Racha: ' + streak(h).cur}</small></span></button>
+  <span class="grow txt"><b>${esc(h.name)}</b><small>${esc(h.desc) || '🔥 Racha: ' + streak(h).cur}</small></span></button>
   <button class="check ${on ? 'on' : ''}" data-a="toggle" data-id="${h.id}" aria-label="Completar ${esc(h.name)}" aria-pressed="${!!on}" ${h.start > key(today()) ? 'disabled' : ''}>✓</button>
   </div>${data.settings.grid ? grid(h) : ''}</article>`;
 }
@@ -103,14 +109,12 @@ function card(h) {
 /* ===== Pantallas ===== */
 const views = {
   home() {
-    const t = today(), hr = new Date().getHours(), s = data.settings;
-    const dueList = active().filter(h => due(h, t)), ok = dueList.filter(h => h.done[key(t)]).length;
-    const pct = dueList.length ? Math.round(ok / dueList.length * 100) : 0;
-    const list = s.all ? active() : dueList;
-    return `<small>${t.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
-    <h1>${hr < 6 || hr >= 20 ? 'Buenas noches' : hr < 12 ? 'Buenos días' : 'Buenas tardes'}${s.name ? ', ' + esc(s.name) : ''}</h1>
-    <button class="card open" style="display:block;width:100%" data-a="tab" data-v="stats"><b>${ok} de ${dueList.length} completados</b> (${pct} %)<div class="bar"><b style="width:${pct}%"></b></div><small>Ver historial y estadísticas</small></button>
-    ${list.map(card).join('') || `<p class="card mute">${active().length ? 'Hoy no toca ningún hábito. Puedes verlos todos desde Ajustes.' : 'Aún no tienes hábitos. Toca + para crear el primero.'}</p>`}`;
+    const t = today(), s = data.settings, week = s.view === 'week';
+    const list = s.all ? active() : active().filter(h => due(h, t));
+    const days = [4,3,2,1,0].map(n => add(t, -n));
+    const table = `<div class="card table"><div class="wk"><small>${active().length} hábitos</small>${days.map(d => `<small>${DAYS[d.getDay()].slice(0, 2)}<br>${d.getDate()}</small>`).join('')}</div>
+    ${active().map(h => `<div class="wk" style="--c:${h.color}"><button class="open" data-a="detail" data-id="${h.id}"><span class="ico">${esc(h.emoji)}</span><span class="cut">${esc(h.name)}</span></button>${days.map(d => `<button class="sq ${h.done[key(d)] ? 'on' : ''}" data-a="toggle" data-id="${h.id}" data-d="${key(d)}" aria-label="${esc(h.name)} ${key(d)}" ${key(d) < h.start ? 'disabled' : ''}></button>`).join('')}</div>`).join('')}</div>`;
+    return !active().length ? '<p class="card mute">Aún no tienes hábitos. Toca + en la barra para crear el primero.</p>' : week ? table : list.map(card).join('') || '<p class="card mute">Hoy no toca ningún hábito.</p>';
   },
   stats() {
     const t = today(), list = active(), m = new Date(t.getFullYear(), t.getMonth(), 1, 12);
@@ -128,6 +132,7 @@ const views = {
     const sel = (k, opts) => `<select data-set="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(s[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     return `<h1>Ajustes</h1><div class="card">
     <label>Tu nombre<input data-set="name" value="${esc(s.name)}" maxlength="30"></label>
+    <label>Vista de inicio${sel('view', [['cards','Tarjetas'],['week','Últimos 5 días']])}</label>
     <label>Tema${sel('theme', [['auto','Automático'],['light','Claro'],['dark','Oscuro']])}</label>
     <label>Primer día de la semana${sel('weekStart', [[1,'Lunes'],[0,'Domingo'],[6,'Sábado']])}</label>
     <label>Cuadrículas en la pantalla Hoy${sel('grid', [[true,'Mostrar'],[false,'Ocultar']])}</label>
@@ -145,17 +150,16 @@ function render(animate) {
   const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   root.dataset.theme = dark ? 'dark' : 'light';
   root.style.setProperty('--accent', s.accent);
-  $('meta[name=theme-color]').content = dark ? '#0e0f13' : '#f2f3f7';
+  $('meta[name=theme-color]').content = dark ? '#111113' : '#f2f3f7';
   const v = $('#view'), pos = [...v.querySelectorAll('.scroll')].map(e => e.scrollLeft);
   v.innerHTML = views[tab]();
   if (animate) { v.classList.remove('in'); void v.offsetWidth; v.classList.add('in'); scrollTo(0, 0); }
   v.querySelectorAll('.scroll').forEach((e, i) => e.scrollLeft = animate || pos[i] === undefined ? e.scrollWidth : pos[i]);
-  $('#fab').hidden = tab !== 'home';
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('sel', b.dataset.v === tab));
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('sel', b.dataset.v === tab));
 }
 
 /* ===== Hojas: detalle y formulario ===== */
-function show(html) { $('#panel').innerHTML = html; $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
+function show(html, cls) { $('#panel').className = cls; $('#panel').innerHTML = html; $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
 function close() { open = null; $('#sheet').hidden = true; document.body.style.overflow = ''; }
 function detail(keep) {
   const h = find(open); if (!h) return close();
@@ -167,31 +171,38 @@ function detail(keep) {
     cells += `<button class="${h.done[k] ? 'on' : ''} ${k === key(t) ? 'td' : ''}" data-a="toggle" data-id="${h.id}" data-d="${k}" ${k > key(t) || k < h.start ? 'disabled' : ''}>${n}</button>`;
   }
   const scroll = $('#panel').scrollTop;
-  show(`<div style="--c:${h.color}"><div class="row"><span class="ico">${esc(h.emoji)}</span><div class="grow"><b>${esc(h.name)}</b><br><small>${esc(h.desc)}</small></div><button data-a="close" aria-label="Cerrar">✕</button></div>
-  <div class="tiles">${tile(st.cur, 'Racha actual')}${tile(st.best, 'Mejor racha')}${tile(rate([h], add(t, -29)) + ' %', '30 días')}${tile(rate([h], add(t, -364)) + ' %', '365 días')}${tile(Object.keys(h.done).length, 'Días completados')}</div>
-  ${grid(h)}<div class="row" style="margin-top:16px"><button data-a="month" data-v="-1" aria-label="Mes anterior">‹</button><b class="grow" style="text-align:center">${month.toLocaleDateString('es', { month: 'long', year: 'numeric' })}</b><button data-a="month" data-v="1" aria-label="Mes siguiente">›</button></div>
-  <div class="month" data-id="${h.id}">${cells}</div>
-  <div class="wrap"><button data-a="edit">Editar</button><button data-a="move" data-v="-1">↑ Subir</button><button data-a="move" data-v="1">↓ Bajar</button><button data-a="archive">${h.archived ? 'Reactivar' : 'Archivar'}</button><button class="danger" data-a="delete">Eliminar</button></div></div>`);
+  const freqText = h.type === 'd' ? 'Todos los días' : h.type === 'w' ? h.days.map(d => DAYS[d]).join(', ') : `Cada ${h.every} días`;
+  show(`<div style="--c:${h.color}"><div class="top"><button class="round" data-a="close" aria-label="Volver">‹</button><span class="grow"></span><button class="round" data-a="edit" aria-label="Editar">✎</button></div>
+  <div class="row"><span class="ico big">${esc(h.emoji)}</span><div class="grow"><h1>${esc(h.name)}</h1><small>${esc(h.desc)}</small></div></div>
+  <div class="card tint">${grid(h, true)}</div>
+  <div class="wrap"><span class="chip">🔥 ${st.cur} días</span><span class="chip">↻ ${freqText}</span></div>
+  <div class="card"><div class="month" data-id="${h.id}">${cells}</div>
+  <div class="row" style="margin-top:12px"><b class="pill grow">${month.toLocaleDateString('es', { month: 'short', year: 'numeric' })}</b><button class="pill" data-a="now">Hoy</button><button class="round" data-a="month" data-v="-1" aria-label="Mes anterior">‹</button><button class="round" data-a="month" data-v="1" aria-label="Mes siguiente">›</button></div></div>
+  <div class="tiles">${tile(st.best, 'Mejor racha')}${tile(rate([h], add(t, -29)) + ' %', '30 días')}${tile(rate([h], add(t, -364)) + ' %', '365 días')}${tile(Object.keys(h.done).length, 'Completados')}</div>
+  <div class="wrap"><button data-a="move" data-v="-1">↑ Subir</button><button data-a="move" data-v="1">↓ Bajar</button><button data-a="archive">${h.archived ? 'Reactivar' : 'Archivar'}</button><button class="danger" data-a="delete">Eliminar</button></div></div>`, 'full');
   if (keep) $('#panel').scrollTop = scroll;
   const g = $('#panel .scroll'); g.scrollLeft = g.scrollWidth;
 }
 function form(h) {
-  const x = h || { name: '', desc: '', emoji: '⭐', color: data.settings.accent, type: 'd', days: [1,2,3,4,5], every: 2, start: key(today()) };
-  show(`<form id="form"><div class="row"><h2 class="grow" style="margin:0">${h ? 'Editar' : 'Nuevo'} hábito</h2><button type="button" data-a="close" aria-label="Cerrar">✕</button></div>
+  const x = h || { name: '', desc: '', emoji: '⭐', color: '#60a5fa', type: 'd', days: [1,2,3,4,5], every: 2, start: key(today()) };
+  const pal = COLORS.includes(x.color) ? COLORS : [x.color, ...COLORS.slice(0, -1)];
+  const icons = ['⏰','💧','🏃','📚','📒','🍎','🧺','🧘','💪','🥗','😴','✍️','🎸','💊','🚲','🪥','☕','💻','🐶','🌱','💰'];
+  show(`<form id="form" style="--c:${x.color}"><div class="top"><button type="button" class="round" data-a="close" aria-label="Cerrar">✕</button><h2 class="grow">${h ? 'Editar' : 'Nuevo'} hábito</h2><span class="round ghost"></span></div>
+  <div class="preview">${esc(x.emoji)}</div>
+  <div class="icons">${icons.map(e => `<button type="button" data-a="emoji">${e}</button>`).join('')}</div>
+  <label>Otro emoji<input name="emoji" maxlength="8" value="${esc(x.emoji)}"></label>
   <label>Nombre<input name="name" required maxlength="60" value="${esc(x.name)}"></label>
-  <label>Descripción (opcional)<input name="desc" maxlength="140" value="${esc(x.desc)}"></label>
-  <label>Emoji<input name="emoji" maxlength="8" value="${esc(x.emoji)}"></label>
-  <div class="wrap">${['💧','🏃','📚','🧘','💪','🥗','😴','✍️','🎸','💊'].map(e => `<button type="button" data-a="emoji">${e}</button>`).join('')}</div>
-  <label>Color<input type="color" name="color" value="${x.color}"></label>
-  <div class="wrap">${COLORS.map(c => `<button type="button" class="swatch" style="--c:${c}" data-a="color" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}</div>
-  <label>Frecuencia<select name="type">${[['d','Diaria'],['w','Días de la semana'],['n','Personalizada (cada N días)']].map(([v, l]) => `<option value="${v}" ${x.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label>Descripción<input name="desc" maxlength="140" value="${esc(x.desc)}"></label>
+  <h3>Color</h3><div class="pal">${pal.map(c => `<label style="--c:${c}"><input type="radio" name="color" value="${c}" ${c === x.color ? 'checked' : ''}><i></i></label>`).join('')}</div>
+  <label>Color propio<input type="color" data-custom value="${x.color}"></label>
+  <h3>Frecuencia</h3><div class="seg">${[['d','Diaria'],['w','Días'],['n','Cada N']].map(([v, l]) => `<label><input type="radio" name="type" value="${v}" ${x.type === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
   <div class="wrap days" data-for="w">${DAYS.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${x.days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>
   <label data-for="n">Cada cuántos días<input type="number" name="every" min="1" max="365" inputmode="numeric" value="${x.every}"></label>
   <label>Fecha de inicio<input type="date" name="start" required value="${x.start}"></label>
-  <div class="wrap"><button class="primary">${h ? 'Guardar cambios' : 'Crear hábito'}</button></div></form>`);
+  <button class="primary save">Guardar</button></form>`, 'full');
   freq();
 }
-const freq = () => document.querySelectorAll('[data-for]').forEach(e => e.hidden = e.dataset.for !== $('[name=type]').value);
+const freq = () => document.querySelectorAll('[data-for]').forEach(e => e.hidden = e.dataset.for !== $('[name=type]:checked').value);
 let timer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('show'), 2500); }
 function refresh() { save(); render(); if (open) detail(true); }
@@ -218,9 +229,15 @@ const actions = {
   },
   archive: () => { const h = find(open); h.archived = !h.archived; close(); refresh(); toast(h.archived ? 'Archivado. Lo encuentras en Ajustes' : 'Reactivado'); },
   delete: () => { if (!confirm('¿Eliminar este hábito y su historial?')) return; snapshot(); data.habits = data.habits.filter(h => h.id !== open); close(); refresh(); },
-  emoji: b => $('[name=emoji]').value = b.textContent,
-  color: b => $('[name=color]').value = b.dataset.v,
-  accent: b => { data.settings.accent = b.dataset.v; refresh(); },
+  emoji: b => { $('[name=emoji]').value = $('.preview').textContent = b.textContent; },
+  hello: () => {
+    const name = $('#who').value.trim();
+    if (!name) return $('#who').focus();
+    data.settings.name = name; save(); $('#who').blur(); welcome();
+  },
+  view: () => { data.settings.view = data.settings.view === 'week' ? 'cards' : 'week'; refresh(); },
+  now: () => { month = today(); detail(true); },
+    accent: b => { data.settings.accent = b.dataset.v; refresh(); },
   export: async () => {
     const file = new File([JSON.stringify(data, null, 2)], `habitos-${key(today())}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch {} return; }
@@ -244,6 +261,8 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.name === 'type') freq();
+  if (el.dataset.custom !== undefined) { const r = $('[name=color]:checked'); r.value = el.value; r.parentElement.style.setProperty('--c', el.value); }
+  if (el.name === 'color' || el.dataset.custom !== undefined) $('#form').style.setProperty('--c', el.value);
   if (el.dataset.set) {
     const k = el.dataset.set, v = el.value;
     data.settings[k] = ['grid','all'].includes(k) ? v === 'true' : ['weekStart','size'].includes(k) ? +v : v;
@@ -276,13 +295,23 @@ document.addEventListener('touchend', e => {
   if (!touch) return;
   const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
   if (touch.el.closest('.month') && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) actions.month({ dataset: { v: dx < 0 ? 1 : -1 } });
-  else if (touch.el.closest('#panel > div > .row:first-child') && dy > 80) close();
+  else if (touch.el.closest('#panel .top') && dy > 80) close();
   touch = null;
 }, { passive: true });
 
 /* ===== Inicio ===== */
 render(true);
-setTimeout(() => $('#splash').classList.add('off'), 350);
+const splash = $('#splash');
+const bye = ms => setTimeout(() => splash.classList.add('off'), ms);
+function welcome() {
+  splash.innerHTML = `<div class="hello"><h1>Hola, ${esc(data.settings.name)} 👋</h1><p class="mute">Un día a la vez.</p></div>`;
+  bye(1600);
+}
+if (data.settings.name) welcome();
+else {
+  splash.innerHTML = `<div class="hello"><h1>Bienvenido 👋</h1><p class="mute">¿Cómo te llamas?</p><input id="who" maxlength="30" aria-label="Tu nombre" autocomplete="given-name"><button class="primary" data-a="hello">Empezar</button></div>`;
+  $('#who').addEventListener('keydown', e => { if (e.key === 'Enter') actions.hello(); });
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); }); // cambio de día
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => render());
 navigator.storage?.persist?.();

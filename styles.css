@@ -44,3 +44,39 @@ input[type=color]{padding:3px;width:48px;height:44px}
 .card.open{display:block;background:var(--card);padding:14px}
 .days input{display:inline;width:auto;min-height:0;margin-right:4px}
 .swatch{padding:0}
+/* ===== Estilo suave y redondeado ===== */
+:root[data-theme=dark]{--bg:#111113;--card:#1b1b1e;--empty:#2a2a2e}
+.card{border-radius:28px;padding:16px;border:1px solid #8883}
+article.card,.tint{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 13%,var(--card)),var(--card) 75%)}
+.ico{width:52px;height:52px;border-radius:17px}.ico.big{width:68px;height:68px;font-size:34px}
+.txt b,.txt small,.cut{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.check{width:52px;height:52px;border-radius:18px;border:1px solid #8884;background:#8881}.check.on{background:var(--c)}
+.grid i{border-radius:4px;background:color-mix(in srgb,var(--c) 14%,var(--card))}.grid i.due{background:color-mix(in srgb,var(--c) 20%,var(--card))}.grid i.on{background:var(--c)}
+.months{display:grid;grid-auto-flow:column;grid-auto-columns:var(--s);gap:3px;height:20px;width:max-content;white-space:nowrap}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.top .grow{flex:1;min-width:0}.top h2{margin:0;text-align:center}
+.round{width:46px;height:46px;flex:none;padding:0;border-radius:50%;font-size:22px;border:1px solid #8883}.ghost{visibility:hidden}
+.pill{border-radius:30px;border:1px solid #8883;text-align:center}
+.chip{padding:8px 14px;border-radius:30px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.table{padding:0 10px}.wk{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,38px);gap:6px;align-items:center;padding:10px 0;text-align:center}.wk+.wk{border-top:1px solid #8883}
+.wk .open{min-width:0;gap:8px}.wk .ico{width:38px;height:38px;font-size:19px;border-radius:12px}
+.sq{height:38px;padding:0;border-radius:13px;background:color-mix(in srgb,var(--c) 14%,var(--card))}.sq.on{background:var(--c)}.sq:disabled{opacity:.35}
+.month button{background:none;aspect-ratio:1;padding:0;min-width:0;border-radius:14px}.month .td{box-shadow:inset 0 0 0 2px var(--c)}
+#panel.full{background:var(--bg);height:calc(100% - env(safe-area-inset-top) - 8px);border-radius:32px 32px 0 0}
+.preview{width:112px;height:112px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:54px;background:color-mix(in srgb,var(--c) 20%,var(--card))}
+.icons{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px}.icons button{padding:6px 0;background:none;font-size:22px}
+#form>label,h3{text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:var(--mute);margin-top:18px}
+#form>label>input{border:1px solid #8883;border-radius:20px;background:var(--card);min-height:54px;padding-inline:18px;text-transform:none;letter-spacing:0;font-size:17px}
+#form>label>input[type=color]{padding:8px}
+.pal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:10px}.pal label,.seg label{margin:0;position:relative}
+.pal input,.seg input{position:absolute;opacity:0;width:1px;min-height:0}
+.pal i{display:block;aspect-ratio:1;border-radius:35%;background:var(--c)}.pal :checked+i{outline:3px solid var(--c);outline-offset:3px}
+.seg{display:flex;margin-top:10px;padding:5px;border-radius:22px;border:1px solid #8883}.seg label{flex:1}.seg span{display:block;text-align:center;padding:10px;border-radius:17px}.seg :checked+span{background:var(--empty);color:var(--text)}
+.save{display:block;width:100%;position:sticky;bottom:0;margin-top:22px;border-radius:40px;padding:17px;font-size:18px}
+nav{left:50%;right:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);width:min(340px,calc(100% - 32px));padding:6px;border-radius:40px;border:1px solid #8884;background:color-mix(in srgb,var(--card) 75%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+nav button{border-radius:32px;padding:6px 2px}nav .sel{background:#8883}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+nav{width:min(380px,calc(100% - 24px));align-items:center}
+nav .add{flex:none;width:52px;height:52px;margin:0 4px;border-radius:50%;background:var(--accent);color:#fff;font-size:30px;opacity:1}
+nav span{font-size:10px}
+.hello{text-align:center;width:min(300px,85%);animation:in .5s ease}.hello p{margin:8px 0 18px}
+.hello input,.hello button{display:block;width:100%;margin-top:10px;border-radius:30px;text-align:center;padding:15px}
